@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>SH PREDICTION · Live score</title>
+<style>:root{color-scheme:dark}body{margin:0;background:#070b16;color:#e8eefc;font:15px/1.4 system-ui,sans-serif;padding:16px}.c{max-width:560px;margin:0 auto}h1{font-size:15px;letter-spacing:.08em;color:#9fb0d0;margin:0 0 12px}
+.card{background:#0f1830;border:1px solid #22305a;border-radius:16px;padding:16px;margin-bottom:12px}.live{display:inline-block;background:#d62839;color:#fff;font-weight:700;font-size:12px;border-radius:6px;padding:2px 8px}.fin{background:#3b4a6b}
+.t{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0}.t b{font-size:18px}.big{font-size:26px;font-weight:800}.mut{color:#9fb0d0;font-size:13px}
+.balls{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.b{min-width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:#1c2a52;font-weight:700;font-size:13px;padding:0 4px}.b.W{background:#d62839}.b.f4,.b.f6{background:#22a35a}.b.x{background:#e5a93d;color:#1b1500}
+.row{display:flex;justify-content:space-between;margin:3px 0}</style>
+<div class="c"><h1>SH PREDICTION · LIVE SCORE</h1><div id="m" class="card">Loading…</div><div class="mut" id="n"></div></div>
+<script>
+const q=new URLSearchParams(location.search),id=(q.get("id")||"36377690").replace(/\D/g,""),$=s=>document.getElementById(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ball=v=>{v=String(v);let c="b";if(v==="W")c+=" W";else if(v==="4"||v==="6")c+=" f"+v;else if(/wd|nb|lb|b$/.test(v)&&v!=="0")c+=" x";return '<span class="'+c+'">'+esc(v)+'</span>'};
+async function tick(){try{const r=await fetch("/api/live-score/"+id);const d=await r.json();
+ if(!r.ok){$("m").innerHTML='<b>'+esc(d.error||"Error")+'</b><div class="mut">'+esc(d.message||(r.status===404?"Scoreboard is not available yet — the match may not have started.":"Try again shortly."))+'</div>';return}
+ const t=d.teams||[],bat=t.find(x=>x.batting)||t[0]||{},oth=t.find(x=>x!==bat)||{},n=d.now||{};
+ const line=x=>(x.innings||[]).map(i=>esc(i.score)+' <span class="mut">('+esc(i.overs)+' ov)</span>').join(" &amp; ")||'<span class="mut">yet to bat</span>';
+ $("m").innerHTML='<span class="live '+(d.state==="live"?"":"fin")+'">'+(d.state==="live"?"LIVE":esc((d.state||"").toUpperCase()))+'</span> <span class="mut">'+esc(d.format||"")+'</span>'
+ +'<div class="t"><b>'+esc(bat.name)+'</b><span class="big">'+line(bat)+'</span></div><div class="t"><span>'+esc(oth.name)+'</span><span>'+line(oth)+'</span></div>'
+ +'<div class="mut">'+esc(d.status||"")+(d.pause?" · "+esc(d.pause):"")+'</div>'
+ +(n.target?'<div class="row"><span>Target '+esc(n.target)+' · Need '+esc(n.need)+' off '+esc(n.balls_left)+' balls</span><span>RRR '+esc(n.required_rate)+'</span></div>':'')
+ +'<div class="row"><span class="mut">Run rate</span><b>'+esc(n.run_rate??"—")+'</b></div><hr style="border-color:#22305a">'
+ +(d.batters||[]).map(b=>'<div class="row"><span>'+esc(b.name)+(b.striker?" *":"")+'</span><b>'+esc(b.runs)+' <span class="mut">('+esc(b.balls)+')</span></b></div>').join("")
+ +(d.bowler&&d.bowler.name?'<div class="row"><span class="mut">'+esc(d.bowler.name)+'</span><span>'+esc(d.bowler.wickets)+'/'+esc(d.bowler.runs)+' ('+esc(d.bowler.overs)+')</span></div>':'')
+ +'<div class="mut" style="margin-top:8px">This over</div><div class="balls">'+(d.this_over||[]).map(ball).join("")+'</div>'
+ +(d.last_overs||[]).slice(1,4).map(o=>'<div class="mut">Over '+esc(o.over)+' · '+esc(o.runs)+' runs</div><div class="balls">'+(o.balls||[]).map(ball).join("")+'</div>').join("");
+ $("n").textContent="Updated "+new Date(d.updated_at||Date.now()).toLocaleTimeString()+" · refreshes every 25 s · test feed"+(d.quota?" · hits left "+d.quota.remaining:"");
+}catch(e){$("m").textContent="Connection problem"}}
+tick();setInterval(tick,25000);
+</script></html>
