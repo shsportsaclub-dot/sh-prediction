@@ -233,6 +233,8 @@ class H(BaseHTTPRequestHandler):
    b=(Path(__file__).parent/"live_score.html").read_bytes();self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b);return
   if p.startswith("/api/live-score/"):
    import yorker_score;st,body=yorker_score.score(p.rsplit("/",1)[1]);return self.sendj(st,body)
+  if p.startswith("/api/live-commentary/"):
+   import yorker_score;st,body=yorker_score.commentary(p.rsplit("/",1)[1]);return self.sendj(st,body)
   if p=="/classic":
    b=(Path(__file__).parent/"index.html").read_bytes();self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b);return
   if p=="/sh-original-blueprint.html":

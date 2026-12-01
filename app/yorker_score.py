@@ -5,8 +5,8 @@ import json,os,re,threading,time,urllib.error,urllib.request
 BASE=os.getenv("YORKER_BASE_URL","https://yorker99.com/feed-api/v1").rstrip("/")
 TTL=float(os.getenv("YORKER_CACHE_SECONDS","20"))
 _lock=threading.Lock();_cache={}
-def _fetch(mid,key):
-    r=urllib.request.Request(BASE+"/matches/"+mid+"/score",headers={"X-API-Key":key,"Accept":"application/json","User-Agent":"SH-PREDICTION/1.0"})
+def _fetch(mid,key,part="score"):
+    r=urllib.request.Request(BASE+"/matches/"+mid+"/"+part+("?limit=25" if part=="commentary" else ""),headers={"X-API-Key":key,"Accept":"application/json","User-Agent":"SH-PREDICTION/1.0"})
     try:
         with urllib.request.urlopen(r,timeout=10) as x:return x.status,json.loads(x.read(2_000_000))
     except urllib.error.HTTPError as e:
@@ -38,3 +38,29 @@ def score(mid):
         body=shape(raw) if st==200 else {"error":raw.get("error") or "UPSTREAM_ERROR","message":raw.get("message")}
         if st==200:body["quota"]=raw.get("quota")
         _cache[mid]=(now,st,body);return st,body
+
+def _shape_lines(raw):
+    d=raw.get("data") or {}
+    out=[]
+    for l in (d.get("commentary") or [])[:25]:
+        x={k:l.get(k) for k in ("id","type","innings","over","text","score","value","runs","four","six","wicket","bowler","batter","team")}
+        dm=l.get("dismissal") or {}
+        if dm:x["dismissal"]={k:dm.get(k) for k in ("batter","how","bowler","fielder","runs","balls")}
+        if l.get("type")=="over":x["bowler_figures"]=l.get("bowler_figures")
+        out.append(x)
+    return {"match_id":d.get("match_id"),"updated_at":d.get("updated_at"),"total":d.get("total"),"lines":out,"source":"Live Sports Data API (test key)"}
+_ccache={}
+def commentary(mid):
+    """Newest lines first, cached longer than the score so the hit quota lasts."""
+    if not re.fullmatch(r"[0-9]{1,20}",str(mid)):return 400,{"error":"BAD_MATCH_ID"}
+    allowed={x.strip() for x in os.getenv("YORKER_MATCH_IDS","36377690").split(",") if x.strip()}
+    if str(mid) not in allowed:return 403,{"error":"MATCH_NOT_ENABLED","message":"This match is not enabled on this server."}
+    key=os.getenv("YORKER_API_KEY","")
+    if not key:return 503,{"error":"NOT_CONFIGURED","message":"Live score feed key is not set on the server."}
+    now=time.time()
+    with _lock:
+        hit=_ccache.get(mid)
+        if hit and now-hit[0]<TTL*1.5:return hit[1],hit[2]
+        st,raw=_fetch(mid,key,"commentary")
+        body=_shape_lines(raw) if st==200 else {"error":raw.get("error") or "UPSTREAM_ERROR","message":raw.get("message")}
+        _ccache[mid]=(now,st,body);return st,body

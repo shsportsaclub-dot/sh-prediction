@@ -12,4 +12,12 @@ class T(unittest.TestCase):
   y._fetch=lambda m,k:self.fail("must not call upstream")
   self.assertEqual(y.score("abc")[0],400);self.assertEqual(y.score("2")[0],403)
   os.environ["YORKER_API_KEY"]="";self.assertEqual(y.score("1")[0],503)
+class C(unittest.TestCase):
+ def setUp(self):y._ccache.clear();os.environ["YORKER_API_KEY"]="k";os.environ["YORKER_MATCH_IDS"]="1"
+ def test_commentary_shape_and_guards(self):
+  calls=[]
+  def f(m,k,part="score"):calls.append(part);return 200,{"data":{"match_id":"1","total":2,"commentary":[{"id":"1.1.1","type":"ball","text":"t","wicket":True,"dismissal":{"how":"caught","fielder":"F","scorecard":None}},{"id":"1.1.0","type":"over","text":"End","bowler_figures":{"overs":"1.0"}}]}}
+  y._fetch=f;s1,b=y.commentary("1");y.commentary("1")
+  self.assertEqual((s1,calls),(200,["commentary"]));self.assertEqual(b["lines"][0]["dismissal"]["fielder"],"F");self.assertNotIn("scorecard",b["lines"][0]["dismissal"])
+  y._fetch=lambda *a,**k:self.fail("no upstream");self.assertEqual(y.commentary("2")[0],403);self.assertEqual(y.commentary("x")[0],400)
 if __name__=="__main__":unittest.main()

@@ -3,8 +3,9 @@
 .card{background:#0f1830;border:1px solid #22305a;border-radius:16px;padding:16px;margin-bottom:12px}.live{display:inline-block;background:#d62839;color:#fff;font-weight:700;font-size:12px;border-radius:6px;padding:2px 8px}.fin{background:#3b4a6b}
 .t{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0}.t b{font-size:18px}.big{font-size:26px;font-weight:800}.mut{color:#9fb0d0;font-size:13px}
 .balls{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.b{min-width:30px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:#1c2a52;font-weight:700;font-size:13px;padding:0 4px}.b.W{background:#d62839}.b.f4,.b.f6{background:#22a35a}.b.x{background:#e5a93d;color:#1b1500}
+.cl{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #1c2a52}.cl .o{min-width:38px;color:#9fb0d0}.cl .v{min-width:26px;height:26px;border-radius:13px;background:#1c2a52;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}.cl .v.W{background:#d62839}.cl .v.f{background:#22a35a}.cl.ov{display:block;background:#14204a;border-radius:8px;padding:8px;font-weight:600;margin:4px 0}.cl .s{margin-left:auto;color:#9fb0d0;white-space:nowrap}
 .row{display:flex;justify-content:space-between;margin:3px 0}</style>
-<div class="c"><h1>SH PREDICTION · LIVE SCORE</h1><div id="m" class="card">Loading…</div><div class="mut" id="n"></div></div>
+<div class="c"><h1>SH PREDICTION · LIVE SCORE</h1><div id="m" class="card">Loading…</div><div class="card" id="cm" hidden><div class="mut" style="margin-bottom:6px">Commentary</div><div id="cl"></div></div><div class="mut" id="n"></div></div>
 <script>
 const q=new URLSearchParams(location.search),id=(q.get("id")||"36377690").replace(/\D/g,""),$=s=>document.getElementById(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -24,5 +25,7 @@ async function tick(){try{const r=await fetch("/api/live-score/"+id);const d=awa
  +(d.last_overs||[]).slice(1,4).map(o=>'<div class="mut">Over '+esc(o.over)+' · '+esc(o.runs)+' runs</div><div class="balls">'+(o.balls||[]).map(ball).join("")+'</div>').join("");
  $("n").textContent="Updated "+new Date(d.updated_at||Date.now()).toLocaleTimeString()+" · refreshes every 25 s · test feed"+(d.quota?" · hits left "+d.quota.remaining:"");
 }catch(e){$("m").textContent="Connection problem"}}
-tick();setInterval(tick,25000);
+async function com(){try{const r=await fetch("/api/live-commentary/"+id);const d=await r.json();if(!r.ok){$("cm").hidden=false;$("cl").innerHTML='<div class="mut">'+esc(r.status===404?"Commentary starts with the first ball.":(d.message||d.error||"Commentary unavailable"))+'</div>';return}
+ $("cm").hidden=false;$("cl").innerHTML=(d.lines||[]).map(l=>l.type==="over"?'<div class="cl ov">'+esc(l.text)+'</div>':'<div class="cl"><span class="o">'+esc(l.over)+'</span><span class="v '+(l.wicket?"W":(l.four||l.six?"f":""))+'">'+esc(l.value)+'</span><span>'+esc(l.text)+(l.wicket&&l.dismissal&&l.dismissal.fielder?' <span class="mut">(c '+esc(l.dismissal.fielder)+')</span>':"")+'</span><span class="s">'+esc(l.score)+'</span></div>').join("")}catch(e){}}
+tick();com();setInterval(tick,25000);setInterval(com,40000);
 </script></html>
