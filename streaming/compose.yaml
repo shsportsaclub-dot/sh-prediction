@@ -1,0 +1,33 @@
+services:
+  media:
+    image: bluenviron/mediamtx:1.22.0
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    environment:
+      MTX_AUTHINTERNALUSERS: '[{"user":"publisher","pass":"${PUBLISH_PASSWORD:?Run setup.py first}","permissions":[{"action":"publish"}]},{"user":"any","permissions":[{"action":"read"}]}]'
+      MTX_PATHDEFAULTS_SRTPUBLISHPASSPHRASE: '${SRT_PASSPHRASE:?Run setup.py first}'
+      MTX_HLSALLOWORIGINS: '${HLS_ORIGINS:?Run setup.py first}'
+    ports:
+      # Plain RTMP is local only. Remote OBS can use an SSH tunnel, or encrypted SRT.
+      - "127.0.0.1:1935:1935"
+      - "8890:8890/udp"
+    expose:
+      - "8888"
+  https:
+    image: caddy:2.10.2
+    restart: unless-stopped
+    depends_on:
+      - media
+    environment:
+      MEDIA_DOMAIN: '${MEDIA_DOMAIN:?Run setup.py first}'
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+      - tls-config:/config
+volumes:
+  tls-data:
+  tls-config:
