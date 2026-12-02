@@ -315,6 +315,7 @@ async match(el,id,tab){
  el.innerHTML='<div class="mc-top"><a href="#/matches" aria-label="'+esc(t("nav.matches"))+'">←</a><b>'+esc(sn(m.home)+" v "+sn(m.away))+'</b><span class="grow"></span>'+origin(m.data_origin)+'<button class="mc-voice'+(window.shVoice&&shVoice.on()?' on':'')+'" aria-label="'+esc(t("vc.read"))+'" title="'+esc(t("vc.read"))+'" onclick="window.shVoice&&shVoice.toggle(this)">'+(window.shVoice&&shVoice.on()?'🔊':'🔇')+'</button>'+
   '<select class="mc-lang" aria-label="Language" onchange="loadLang(this.value).then(route)">'+[["en","English"],["hi","हिन्दी"],["te","తెలుగు"],["ta","தமிழ்"],["kn","ಕನ್ನಡ"],["bn","বাংলা"],["mr","मराठी"],["ur","اردو"],["es","Español"]].map(([c,l])=>'<option value="'+c+'"'+(c===LANG?' selected':'')+'>'+l+'</option>').join("")+'</select></div>'+
   
+  '<a class="btn" style="margin:8px 0" href="/watch?match='+id+'">'+esc(({te:'ప్రత్యక్ష వీడియో',hi:'लाइव वीडियो'})[LANG]||'Watch video')+'</a>'+
   '<div class="sub mc-tabs mc-ul" role="tablist">'+tabs.map(k=>'<a class="btn '+(k===tab?"on":"")+'" role="tab" aria-selected="'+(k===tab)+'" href="#/match/'+id+'/'+k+'">'+esc(t(LBL[k]||"mc."+k))+'</a>').join("")+'</div>'+(window.mcBoard?mcBoard(m):'')+(window.mcBalls?mcBalls(m):'')+'<div id="agent"></div><div class="sub" style="display:none">'+
   '</div><div id="tb">'+loading()+'</div>';
  const cur=document.querySelector('.sub .on');if(cur)cur.scrollIntoView({inline:"center",block:"nearest"});

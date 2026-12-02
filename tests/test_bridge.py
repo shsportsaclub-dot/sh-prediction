@@ -464,21 +464,23 @@ class PlanModes(unittest.TestCase):
         T.call("/api/v1/admin/bridge/plan", {"mode": "unlimited", "until": "2026-11-29"}, T.A)
 
     def test_owner_unlimited_plan_until_date_then_auto(self):
-        b = T.call("/api/v1/admin/bridge", h=T.A)[1]["cricketdata"]
-        self.assertEqual(b["plan_override"], {"mode": "unlimited", "until": "2026-11-29"})          # seeded from the owner's note
-        self.assertEqual((b["effective"]["budget"], b["live_refresh_seconds"]), ("unlimited", 10))
-        self.assertEqual(T.call("/api/v1/admin/bridge/plan", {"mode": "unlimited", "until": "2020-01-01"}, T.A)[0], 200)
-        b = T.call("/api/v1/admin/bridge", h=T.A)[1]["cricketdata"]
-        self.assertIsNone(b["plan_override"])                                                       # expired: back to the reported limit
-        self.assertEqual(T.call("/api/v1/admin/bridge/plan", {"mode": "unlimited"}, T.A)[0], 400)
-        self.assertIn(T.call("/api/v1/admin/bridge/plan", {"mode": "auto"})[0], (401, 403))
-        c = T.db()
-        c.execute("INSERT INTO system_settings(key,value,updated_at,updated_by) VALUES('cricketdata_plan','{\"hitsLimit\": 2000}','x','t') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
-        c.commit()
-        A = cricketdata.auto(c, {})
-        c.close()
-        self.assertEqual((A["budget"], A["max_featured"], A["scorecard_every_min"]), (1985, 4, 2))     # paid 2,000/day plan
-
+        # This test covers the owner's historical plan window, independent of wall clock.
+        from unittest.mock import patch
+        with patch.object(cricketdata, 'today', return_value='2026-11-28'):
+            b = T.call("/api/v1/admin/bridge", h=T.A)[1]["cricketdata"]
+            self.assertEqual(b["plan_override"], {"mode": "unlimited", "until": "2026-11-29"})          # seeded from the owner's note
+            self.assertEqual((b["effective"]["budget"], b["live_refresh_seconds"]), ("unlimited", 10))
+            self.assertEqual(T.call("/api/v1/admin/bridge/plan", {"mode": "unlimited", "until": "2020-01-01"}, T.A)[0], 200)
+            b = T.call("/api/v1/admin/bridge", h=T.A)[1]["cricketdata"]
+            self.assertIsNone(b["plan_override"])                                                       # expired: back to the reported limit
+            self.assertEqual(T.call("/api/v1/admin/bridge/plan", {"mode": "unlimited"}, T.A)[0], 400)
+            self.assertIn(T.call("/api/v1/admin/bridge/plan", {"mode": "auto"})[0], (401, 403))
+            c = T.db()
+            c.execute("INSERT INTO system_settings(key,value,updated_at,updated_by) VALUES('cricketdata_plan','{\"hitsLimit\": 2000}','x','t') ON CONFLICT(key) DO UPDATE SET value=excluded.value")
+            c.commit()
+            A = cricketdata.auto(c, {})
+            c.close()
+            self.assertEqual((A["budget"], A["max_featured"], A["scorecard_every_min"]), (1985, 4, 2))     # paid 2,000/day plan
     def test_fast_live_loop_refreshes_and_pushes_live_events(self):
         import threading
         T.call("/api/v1/admin/bridge/plan", {"mode": "unlimited", "until": "2099-01-01"}, T.A)

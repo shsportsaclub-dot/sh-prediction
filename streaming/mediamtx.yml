@@ -1,0 +1,24 @@
+# MediaMTX v1.22.0: authentication supplied by environment, never commit secrets.
+logLevel: info
+api: false
+metrics: false
+pprof: false
+playback: false
+rtsp: false
+webrtc: false
+moq: false
+rtmp: true
+rtmpAddress: :1935
+hls: true
+hlsAddress: :8888
+hlsVariant: mpegts
+hlsSegmentCount: 7
+hlsSegmentDuration: 2s
+hlsAlwaysRemux: false
+srt: true
+srtAddress: :8890
+pathDefaults:
+  source: publisher
+  overridePublisher: false
+paths:
+  all_others:

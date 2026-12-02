@@ -1,0 +1,7 @@
+{$MEDIA_DOMAIN} {
+  reverse_proxy media:8888
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+  }
+}

@@ -3,7 +3,7 @@ from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
 from urllib.parse import urlparse,parse_qs
 from pathlib import Path
 from screen_login import generate,verify,authorized,logout
-import api_v1,apk,live,media,social,re,hashlib
+import api_v1,apk,live,media,social,re,hashlib,broadcast
 # build id: Render sets RENDER_GIT_COMMIT for every deploy; locally fall back to a hash of the app files
 def _build_id():
  c=os.environ.get("RENDER_GIT_COMMIT","").strip()
@@ -164,6 +164,11 @@ class H(BaseHTTPRequestHandler):
     left-=len(chunk)
  def do_GET(self):
   p=urlparse(self.path).path
+  if broadcast.route(self,"GET",p,db):return
+  if p in ("/watch","/broadcast-studio","/broadcast-overlay","/broadcast.js","/broadcast.css"):
+   name=p[1:] if p.endswith((".js",".css")) else "broadcast.html"
+   b=(Path(__file__).parent/name).read_bytes();ct={".js":"text/javascript",".css":"text/css"}.get(Path(name).suffix,"text/html")
+   self.send_response(200);self.send_header("Content-Type",ct+"; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Referrer-Policy","no-referrer");self.send_header("Content-Length",str(len(b)));self.end_headers();self.wfile.write(b);return
   if p=="/api/sports-schedule":
    import sports_schedule
    from contextlib import closing
@@ -297,6 +302,7 @@ class H(BaseHTTPRequestHandler):
    else:return self.sendj(404,{"error":"not found"})
    return self.sendj(200,[dict(x) for x in rows])
  def do_POST(self):
+  if broadcast.route(self,"POST",urlparse(self.path).path,db):return
   if urlparse(self.path).path.startswith("/api/v1/"):return self.v1("POST")
   try:
    p=urlparse(self.path).path;d=self.body();old=None
