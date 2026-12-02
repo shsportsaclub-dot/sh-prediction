@@ -12,6 +12,23 @@ class BroadcastTests(unittest.TestCase):
         return dict(dict(title='Hapur friendly',sport='S001',home='SH Sports',away='Visitors',
             playback_url='https://video.example.com/hapur/index.m3u8',source='SH ground camera',
             rights_confirmed=True), **kw)
+    def test_public_reads_do_not_need_schema_writes(self):
+        b=self.module();self.c.execute('PRAGMA query_only=ON')
+        self.assertEqual(b.list_broadcasts(self.c),[])
+        self.assertIsNone(b.read(self.c,'unknown'))
+    def test_disk_full_returns_storage_error(self):
+        b=self.module()
+        class Handler:
+            def admin_ok(self):return True
+            def body(inner):return self.data()
+            def sendj(inner,status,payload):inner.result=(status,payload)
+        h=Handler()
+        c=sqlite3.connect(':memory:');c.row_factory=sqlite3.Row
+        c.execute('PRAGMA max_page_count=1')
+        b.route(h,'POST','/admin/broadcasts',lambda:c)
+        self.assertEqual(h.result[0],503)
+        self.assertIn('storage',h.result[1]['error'].lower())
+
     def test_unconfigured_empty_is_not_live(self):
         b=self.module(); self.assertEqual(b.list_broadcasts(self.c),[])
     def test_roundtrip_disabled_and_no_secrets(self):

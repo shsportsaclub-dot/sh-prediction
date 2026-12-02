@@ -136,13 +136,15 @@ def present(c, r, admin=False):
 
 
 def read(c, bid):
-    ensure(c)
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE name='sh_broadcasts'").fetchone():
+        return None
     r = c.execute('SELECT * FROM sh_broadcasts WHERE id=?', (bid,)).fetchone()
     return present(c, r) if r else None
 
 
 def list_broadcasts(c, admin=False):
-    ensure(c)
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE name='sh_broadcasts'").fetchone():
+        return []
     return [present(c, r, admin=admin) for r in c.execute('SELECT * FROM sh_broadcasts '+('' if admin else 'WHERE enabled=1 ')+'ORDER BY updated_at DESC, id LIMIT 200')]
 
 
@@ -156,8 +158,9 @@ def route(h, method, path, db_fn):
         h.sendj(403, {'error':'admin token required'}); return True
     if method not in (('GET','POST') if admin else ('GET',)):
         h.sendj(405, {'error':'method not allowed'}); return True
-    c = db_fn()
+    c = None
     try:
+        c = db_fn()
         if method == 'POST':
             out = save(c, h.body())
             c.execute('INSERT INTO audit_logs(action,payload,created_at) VALUES(?,?,?)',
@@ -172,7 +175,12 @@ def route(h, method, path, db_fn):
         c.commit()
         h.sendj(200, out)
     except (ValueError, TypeError) as exc:
-        c.rollback(); h.sendj(400, {'error':str(exc)})
+        if c is not None: c.rollback()
+        h.sendj(400, {'error':str(exc)})
+    except sqlite3.Error as exc:
+        if c is not None: c.rollback()
+        full = getattr(exc, 'sqlite_errorcode', None) == sqlite3.SQLITE_FULL
+        h.sendj(503, {'error': 'Server storage is full. Broadcast settings cannot be saved until capacity is restored.' if full else 'Broadcast storage is unavailable. Try again after the administrator restores database access.'})
     finally:
-        c.close()
+        if c is not None: c.close()
     return True

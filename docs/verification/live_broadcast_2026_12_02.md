@@ -16,3 +16,12 @@
   4K/60 FPS and glass-to-glass latency remain unverified. No external feed was invented.
 - Final full server suite: `SH_COLLECTORS=0 python -m unittest discover -s tests -q`
   completed with 191 tests, OK, in 23.755 seconds. Existing file ResourceWarnings remain.
+
+## Production follow-up
+Deployment 2b3981df rendered the watch page, but production logs showed SQLITE_FULL
+on creating the broadcast registry. The existing 1 GB persistent disk is full; other
+fixture collector writes are also failing. No records or backups were deleted and no
+paid capacity change was made. Public broadcast reads now avoid schema writes and
+writes return a clear HTTP 503 storage error instead of closing the connection.
+Two real SQLite regression tests reproduce read-only access and SQLITE_FULL.
+Full suite after the fix: 193 tests, OK (26.410 seconds).
